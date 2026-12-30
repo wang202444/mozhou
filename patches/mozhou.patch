@@ -1,0 +1,792 @@
+diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
+index 777a0be..b46f72f 100644
+--- a/app/android/app/build.gradle.kts
++++ b/app/android/app/build.gradle.kts
+@@ -42,14 +42,14 @@ abstract class VariantResources : DefaultTask() {
+ 
+     @TaskAction
+     fun write() {
+-        val main = "android:targetPackage=\"io.github.ccch1mneyyy.dsh_app\""
++        val main = "android:targetPackage=\"io.github.wang202444.mozhou\""
+         val text = sourceShortcuts.get().asFile.readText()
+         check(main in text) { "shortcuts.xml no longer names the package as $main" }
+         val root = outputDir.get().asFile
+         val xmlDir = root.resolve("xml")
+         xmlDir.mkdirs()
+         xmlDir.resolve("shortcuts.xml").writeText(
+-            text.replace(main, "android:targetPackage=\"io.github.ccch1mneyyy.dsh_app${suffix.get()}\""))
++            text.replace(main, "android:targetPackage=\"io.github.wang202444.mozhou${suffix.get()}\""))
+         if (generateRunIconBackground.get()) {
+             val drawableDir = root.resolve("drawable")
+             drawableDir.mkdirs()
+@@ -119,12 +119,14 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = "io.github.ccch1mneyyy.dsh_app"
++        // Mozhou installs alongside DSH Go: the namespace stays upstream's so the Kotlin
++        // classes and R/BuildConfig keep resolving, while the applicationId is ours.
++        applicationId = "io.github.wang202444.mozhou"
+         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
+         manifestPlaceholders["appLabel"] = when {
+-            runBuild -> "DSH Run"
+-            sideBuild -> "DSH Go 测试"
+-            else -> "DSH Go"
++            runBuild -> "墨舟 Run"
++            sideBuild -> "墨舟 测试"
++            else -> "墨舟"
+         }
+         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
+         minSdk = 26
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/SafetyGate.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/SafetyGate.kt
+index 6d88857..85a06cb 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/SafetyGate.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/SafetyGate.kt
+@@ -117,7 +117,7 @@ enum class ConfirmMode(val wire: String) {
+  * the model, not this code). Public so the screen reader can mark `⚠` with the same word list.
+  */
+ object SafetyRules {
+-    const val OWN_PACKAGE = "io.github.ccch1mneyyy.dsh_app"
++    const val OWN_PACKAGE = "io.github.wang202444.mozhou"
+     internal const val OWN_APP_NO_PAGING = "这是 DSH 自己的界面，只读当前这一页，不翻页。" // l10n:keep agent result
+     internal fun isOwnCollectPackage(pkg: String?, installedPackage: String): Boolean =
+         pkg == OWN_PACKAGE || pkg == installedPackage
+diff --git a/app/android/app/src/main/res/drawable/ic_stat_dsh.xml b/app/android/app/src/main/res/drawable/ic_stat_dsh.xml
+index ae37a34..75b8242 100644
+--- a/app/android/app/src/main/res/drawable/ic_stat_dsh.xml
++++ b/app/android/app/src/main/res/drawable/ic_stat_dsh.xml
+@@ -1,16 +1,17 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Status-bar icon for all DSH notifications: the launcher glyph silhouette
+-     (ic_launcher_monochrome), cropped to fill the 22dp live area of the 24dp slot.
+-     Small icons are drawn from alpha only. -->
++<!-- Status-bar icon for all Mozhou notifications: the paper boat silhouette. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     android:width="24dp"
+     android:height="24dp"
+     android:viewportWidth="24"
+     android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M6.968,7.253C8.183,4.422 11.321,2.539 14.208,1.815C14.572,1.724 15.514,1.513 15.856,1.513C16.207,1.513 16.206,1.714 16.206,2.027C16.206,2.992 15.755,4.151 15.287,4.986C12.806,9.409 9.586,7.986 7.899,9.174C7.621,9.370 7.466,9.600 7.466,9.946C7.466,10.543 7.950,11.197 8.326,11.629C8.742,12.108 9.239,12.500 9.768,12.845C12.475,14.616 15.823,14.667 18.945,14.965C20.105,15.076 22.306,15.486 22.306,17.014C22.306,17.737 21.776,18.515 21.313,19.038C19.000,21.654 15.187,22.495 11.831,22.495C8.252,22.495 4.458,21.515 2.774,18.024C2.318,17.078 2.057,16.109 2.057,15.056C2.057,12.547 3.740,10.720 5.486,9.157C5.681,8.982 5.878,8.821 6.069,8.640C5.888,8.661 5.637,8.682 5.456,8.682C3.635,8.682 2.116,7.707 1.317,6.082C1.213,5.870 1.002,5.399 1.002,5.173C1.002,5.081 1.007,5.021 1.078,4.952C1.344,4.692 2.511,4.630 2.898,4.630C4.276,4.630 6.046,5.030 6.718,6.376C6.864,6.668 6.945,6.923 6.968,7.253Z" />
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M19.400,7.126C21.332,7.126 23.001,8.639 23.001,10.604C23.001,12.639 21.103,13.945 19.225,13.945C17.319,13.945 15.640,12.526 15.640,10.568C15.640,8.634 17.519,7.126 19.400,7.126Z" />
++    <group
++        android:scaleX="0.32"
++        android:scaleY="0.32"
++        android:translateX="-5.28"
++        android:translateY="-4.96">
++        <path
++            android:fillColor="#FFFFFFFF"
++            android:pathData="M53,26 L34,58 L52,58 Z M55,26 L55,58 L74,58 Z M25,64 L40,80 L68,80 L83,64 Z" />
++    </group>
+ </vector>
+diff --git a/app/android/app/src/main/res/drawable/mozhou_icon_background.xml b/app/android/app/src/main/res/drawable/mozhou_icon_background.xml
+new file mode 100644
+index 0000000..f11beac
+--- /dev/null
++++ b/app/android/app/src/main/res/drawable/mozhou_icon_background.xml
+@@ -0,0 +1,31 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Mozhou launcher background: ink-blue paper, a cinnabar sun and two dark wave bands. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="108dp"
++    android:height="108dp"
++    android:viewportWidth="108"
++    android:viewportHeight="108">
++    <path android:pathData="M0,0h108v108h-108z">
++        <aapt:attr name="android:fillColor">
++            <gradient
++                android:type="linear"
++                android:startX="7"
++                android:startY="-8"
++                android:endX="101"
++                android:endY="116">
++                <item android:offset="0" android:color="#FF263247" />
++                <item android:offset="1" android:color="#FF060A12" />
++            </gradient>
++        </aapt:attr>
++    </path>
++    <path
++        android:fillColor="#FFC84532"
++        android:pathData="M78,25 A14,14 0 0 0 78,53 A14,14 0 0 0 78,25 Z" />
++    <path
++        android:fillColor="#FF101A2B"
++        android:pathData="M0,87 C22,78 34,94 55,86 C76,78 90,92 108,85 L108,108 L0,108 Z" />
++    <path
++        android:fillColor="#FF19253A"
++        android:pathData="M0,96 C20,90 30,101 52,96 C73,91 86,101 108,94 L108,108 L0,108 Z" />
++</vector>
+diff --git a/app/android/app/src/main/res/drawable/mozhou_icon_foreground.xml b/app/android/app/src/main/res/drawable/mozhou_icon_foreground.xml
+new file mode 100644
+index 0000000..f3c7f38
+--- /dev/null
++++ b/app/android/app/src/main/res/drawable/mozhou_icon_foreground.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Mozhou launcher glyph: a cream paper boat with a cinnabar sun behind it. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="108dp"
++    android:height="108dp"
++    android:viewportWidth="108"
++    android:viewportHeight="108">
++    <path
++        android:fillColor="#FFF6E6C8"
++        android:pathData="M53,26 L34,58 L52,58 Z" />
++    <path
++        android:fillColor="#FFFFF5DC"
++        android:pathData="M55,26 L55,58 L74,58 Z" />
++    <path
++        android:fillColor="#FFEAD5AE"
++        android:pathData="M25,64 L40,80 L68,80 L83,64 Z" />
++    <path
++        android:fillColor="#FFFFF1D4"
++        android:pathData="M25,64 L83,64 L76,71 L32,71 Z" />
++</vector>
+diff --git a/app/android/app/src/main/res/drawable/mozhou_icon_monochrome.xml b/app/android/app/src/main/res/drawable/mozhou_icon_monochrome.xml
+new file mode 100644
+index 0000000..401206f
+--- /dev/null
++++ b/app/android/app/src/main/res/drawable/mozhou_icon_monochrome.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Mozhou themed-icon layer: the paper boat silhouette. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="108dp"
++    android:height="108dp"
++    android:viewportWidth="108"
++    android:viewportHeight="108">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M53,26 L34,58 L52,58 Z M55,26 L55,58 L74,58 Z M25,64 L40,80 L68,80 L83,64 Z" />
++</vector>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+index b6ed3ca..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+@@ -1,8 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Adaptive launcher icon (API 26+): blue gradient background, raster glyph foreground
+-     (mipmap-*/ic_launcher_foreground.png), vector silhouette for themed icons. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost.xml
+index 1d9ac06..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher icon 霜白 (frost), API 26+: its gradient, its glyph, the shared themed-icon layer. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_frost_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_frost_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost_round.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost_round.xml
+index 1d9ac06..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost_round.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_frost_round.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher icon 霜白 (frost), API 26+: its gradient, its glyph, the shared themed-icon layer. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_frost_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_frost_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink.xml
+index b51ea40..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher icon 墨 (ink), API 26+: its gradient, its glyph, the shared themed-icon layer. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_ink_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_ink_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink_round.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink_round.xml
+index b51ea40..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink_round.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_ink_round.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher icon 墨 (ink), API 26+: its gradient, its glyph, the shared themed-icon layer. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_ink_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_ink_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night.xml
+index ea9f78b..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher icon 夜幕 (night), API 26+: its gradient, its glyph, the shared themed-icon layer. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_night_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_night_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night_round.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night_round.xml
+index ea9f78b..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night_round.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_night_round.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher icon 夜幕 (night), API 26+: its gradient, its glyph, the shared themed-icon layer. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_night_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_night_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+index b6ed3ca..b407a0a 100644
+--- a/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
++++ b/app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+@@ -1,8 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Adaptive launcher icon (API 26+): blue gradient background, raster glyph foreground
+-     (mipmap-*/ic_launcher_foreground.png), vector silhouette for themed icons. -->
++<!-- Mozhou adaptive launcher icon (API 26+). -->
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@drawable/ic_launcher_background" />
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
++    <background android:drawable="@drawable/mozhou_icon_background" />
++    <foreground android:drawable="@drawable/mozhou_icon_foreground" />
++    <monochrome android:drawable="@drawable/mozhou_icon_monochrome" />
+ </adaptive-icon>
+diff --git a/app/android/app/src/main/res/xml/shortcuts.xml b/app/android/app/src/main/res/xml/shortcuts.xml
+index 3167b8b..92bd21f 100644
+--- a/app/android/app/src/main/res/xml/shortcuts.xml
++++ b/app/android/app/src/main/res/xml/shortcuts.xml
+@@ -14,7 +14,7 @@
+         <intent
+             android:action="io.github.ccch1mneyyy.dsh_app.action.NEW_CHAT"
+             android:targetClass="io.github.ccch1mneyyy.dsh_app.shortcuts.EntryActivity"
+-            android:targetPackage="io.github.ccch1mneyyy.dsh_app" />
++            android:targetPackage="io.github.wang202444.mozhou" />
+     </shortcut>
+     <shortcut
+         android:shortcutId="voice_input"
+@@ -25,6 +25,6 @@
+         <intent
+             android:action="io.github.ccch1mneyyy.dsh_app.action.VOICE_INPUT"
+             android:targetClass="io.github.ccch1mneyyy.dsh_app.shortcuts.EntryActivity"
+-            android:targetPackage="io.github.ccch1mneyyy.dsh_app" />
++            android:targetPackage="io.github.wang202444.mozhou" />
+     </shortcut>
+ </shortcuts>
+diff --git a/app/android/gradle/wrapper/gradle-wrapper.properties b/app/android/gradle/wrapper/gradle-wrapper.properties
+index f8deb6c..bdc0141 100644
+--- a/app/android/gradle/wrapper/gradle-wrapper.properties
++++ b/app/android/gradle/wrapper/gradle-wrapper.properties
+@@ -2,4 +2,4 @@ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+ zipStoreBase=GRADLE_USER_HOME
+ zipStorePath=wrapper/dists
+-distributionUrl=https\://mirrors.cloud.tencent.com/gradle/gradle-9.3.1-all.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-bin.zip
+diff --git a/app/assets/brand/glyph-dark.svg b/app/assets/brand/glyph-dark.svg
+index 3f63869..3b2e13f 100644
+--- a/app/assets/brand/glyph-dark.svg
++++ b/app/assets/brand/glyph-dark.svg
+@@ -1,5 +1,5 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="26.75 28.01 54.51 52">
+-<!-- dsh-go glyph · colour, for dark backgrounds: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#8FAFFA"/><stop offset="1" stop-color="#DDEEFD"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#8EADFB"/><stop offset="1" stop-color="#CDE2FB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#BFCCFA"/><stop offset="0.6" stop-color="#CCD8FB"/><stop offset="1" stop-color="#ECEAFE"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#A6C3FA"/><stop offset="0.55" stop-color="#B7CCFA"/><stop offset="1" stop-color="#ECE5FC"/></radialGradient></defs>
+-<path id="body" fill="url(#tail)" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="fin-layer" fill="url(#fin)" d="M39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237C40.939 43.623 40.431 44.616 39.305 45.676Z"/><path id="belly-layer" fill="url(#belly)" d="M71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C36.25 49.744 34.973 51.951 34.973 55.33C34.973 60.404 38.211 65.143 42.955 66.973C44.549 67.587 46.222 67.824 47.922 67.824C55.125 67.824 60.394 63.817 66.806 62.094C68.398 61.666 69.588 61.553 71.206 61.347Z"/><path id="bubble-layer" fill="url(#bubble)" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 26 62 54">
++<!-- Mozhou glyph · colour, for dark backgrounds: an ivory paper boat with a warm sun, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
++<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="25" y1="26" x2="82" y2="80"><stop offset="0" stop-color="#FFF5DD"/><stop offset="0.55" stop-color="#F2E1BC"/><stop offset="1" stop-color="#D4B77E"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="53" y1="26" x2="34" y2="58"><stop offset="0" stop-color="#FFF8E9"/><stop offset="1" stop-color="#E0C89A"/></linearGradient><linearGradient id="belly" gradientUnits="userSpaceOnUse" x1="55" y1="26" x2="74" y2="58"><stop offset="0" stop-color="#F6E4BE"/><stop offset="1" stop-color="#C9A66B"/></linearGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="80" cy="36" r="7"><stop offset="0" stop-color="#F06B52"/><stop offset="1" stop-color="#C63F2E"/></radialGradient></defs>
++<path id="body" fill="url(#tail)" d="M53 26 L34 58 L52 58 Z M55 26 L55 58 L74 58 Z M25 64 L40 80 L68 80 L83 64 Z"/><path id="fin-layer" fill="url(#fin)" d="M53 26 L34 58 L52 58 Z"/><path id="belly-layer" fill="url(#belly)" d="M55 26 L55 58 L74 58 Z"/><path id="bubble-layer" fill="url(#bubble)" d="M80 29.5 C83.59 29.5 86.5 32.41 86.5 36 C86.5 39.59 83.59 42.5 80 42.5 C76.41 42.5 73.5 39.59 73.5 36 C73.5 32.41 76.41 29.5 80 29.5 Z"/>
+ </svg>
+diff --git a/app/assets/brand/glyph-light.svg b/app/assets/brand/glyph-light.svg
+index 6672408..a40c45d 100644
+--- a/app/assets/brand/glyph-light.svg
++++ b/app/assets/brand/glyph-light.svg
+@@ -1,5 +1,5 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="26.75 28.01 54.51 52">
+-<!-- dsh-go glyph · colour, for light backgrounds: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#4261CD"/><stop offset="1" stop-color="#5E93E1"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#4E68CE"/><stop offset="1" stop-color="#6692DB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#839AE6"/><stop offset="0.6" stop-color="#7B8DE0"/><stop offset="1" stop-color="#7075D2"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#779EE6"/><stop offset="0.55" stop-color="#6F91E0"/><stop offset="1" stop-color="#7075D2"/></radialGradient></defs>
+-<path id="body" fill="url(#tail)" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="fin-layer" fill="url(#fin)" d="M39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237C40.939 43.623 40.431 44.616 39.305 45.676Z"/><path id="belly-layer" fill="url(#belly)" d="M71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C36.25 49.744 34.973 51.951 34.973 55.33C34.973 60.404 38.211 65.143 42.955 66.973C44.549 67.587 46.222 67.824 47.922 67.824C55.125 67.824 60.394 63.817 66.806 62.094C68.398 61.666 69.588 61.553 71.206 61.347Z"/><path id="bubble-layer" fill="url(#bubble)" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 26 62 54">
++<!-- Mozhou glyph · colour, for light backgrounds: an ink paper boat with a cinnabar sun, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
++<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="25" y1="26" x2="82" y2="80"><stop offset="0" stop-color="#263856"/><stop offset="0.58" stop-color="#142036"/><stop offset="1" stop-color="#060A12"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="53" y1="26" x2="34" y2="58"><stop offset="0" stop-color="#314666"/><stop offset="1" stop-color="#16233A"/></linearGradient><linearGradient id="belly" gradientUnits="userSpaceOnUse" x1="55" y1="26" x2="74" y2="58"><stop offset="0" stop-color="#1C2D48"/><stop offset="1" stop-color="#080E18"/></linearGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="80" cy="36" r="7"><stop offset="0" stop-color="#D9523C"/><stop offset="1" stop-color="#B03828"/></radialGradient></defs>
++<path id="body" fill="url(#tail)" d="M53 26 L34 58 L52 58 Z M55 26 L55 58 L74 58 Z M25 64 L40 80 L68 80 L83 64 Z"/><path id="fin-layer" fill="url(#fin)" d="M53 26 L34 58 L52 58 Z"/><path id="belly-layer" fill="url(#belly)" d="M55 26 L55 58 L74 58 Z"/><path id="bubble-layer" fill="url(#bubble)" d="M80 29.5 C83.59 29.5 86.5 32.41 86.5 36 C86.5 39.59 83.59 42.5 80 42.5 C76.41 42.5 73.5 39.59 73.5 36 C73.5 32.41 76.41 29.5 80 29.5 Z"/>
+ </svg>
+diff --git a/app/assets/brand/glyph-mono.svg b/app/assets/brand/glyph-mono.svg
+index 6d8084a..f4d69a4 100644
+--- a/app/assets/brand/glyph-mono.svg
++++ b/app/assets/brand/glyph-mono.svg
+@@ -1,4 +1,4 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="26.75 28.01 54.51 52">
+-<!-- dsh-go glyph · monochrome: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<path id="body" fill="currentColor" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="bubble-layer" fill="currentColor" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 26 62 54">
++<!-- Mozhou glyph · monochrome: the paper boat and sun in the launcher's 108 grid. app/tool/make_brand_mark.py turns the colour masters into app/lib/ui/shell/brand_glyph.g.dart. -->
++<path id="body" fill="currentColor" d="M53 26 L34 58 L52 58 Z M55 26 L55 58 L74 58 Z M25 64 L40 80 L68 80 L83 64 Z"/><path id="bubble-layer" fill="currentColor" d="M80 29.5 C83.59 29.5 86.5 32.41 86.5 36 C86.5 39.59 83.59 42.5 80 42.5 C76.41 42.5 73.5 39.59 73.5 36 C73.5 32.41 76.41 29.5 80 29.5 Z"/>
+ </svg>
+diff --git a/app/assets/brand/tile.svg b/app/assets/brand/tile.svg
+index d22c373..77f6fb0 100644
+--- a/app/assets/brand/tile.svg
++++ b/app/assets/brand/tile.svg
+@@ -1,6 +1,6 @@
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
+-<!-- dsh-go glyph · app tile: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<defs><linearGradient id="tile-bg" gradientUnits="userSpaceOnUse" x1="7.57" y1="-5.87" x2="100.43" y2="113.87"><stop offset="0" stop-color="#9AB0E8"/><stop offset="1" stop-color="#405AAD"/></linearGradient><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#8FAFFA"/><stop offset="1" stop-color="#DDEEFD"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#8EADFB"/><stop offset="1" stop-color="#CDE2FB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#BFCCFA"/><stop offset="0.6" stop-color="#CCD8FB"/><stop offset="1" stop-color="#ECEAFE"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#A6C3FA"/><stop offset="0.55" stop-color="#B7CCFA"/><stop offset="1" stop-color="#ECE5FC"/></radialGradient></defs>
++<!-- Mozhou glyph · app tile: the ink launcher tile with its ivory paper boat, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
++<defs><linearGradient id="tile-bg" gradientUnits="userSpaceOnUse" x1="7.57" y1="-5.87" x2="100.43" y2="113.87"><stop offset="0" stop-color="#263247"/><stop offset="1" stop-color="#060A12"/></linearGradient><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="25" y1="26" x2="82" y2="80"><stop offset="0" stop-color="#FFF5DD"/><stop offset="0.55" stop-color="#F2E1BC"/><stop offset="1" stop-color="#D4B77E"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="53" y1="26" x2="34" y2="58"><stop offset="0" stop-color="#FFF8E9"/><stop offset="1" stop-color="#E0C89A"/></linearGradient><linearGradient id="belly" gradientUnits="userSpaceOnUse" x1="55" y1="26" x2="74" y2="58"><stop offset="0" stop-color="#F6E4BE"/><stop offset="1" stop-color="#C9A66B"/></linearGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="80" cy="36" r="7"><stop offset="0" stop-color="#F06B52"/><stop offset="1" stop-color="#C63F2E"/></radialGradient></defs>
+ <path id="tile" fill="url(#tile-bg)" d="M34.58 18C31.39 18.13 29.27 18.57 27.14 19.54C23.87 21.03 21.03 23.87 19.54 27.14C18.57 29.27 18.13 31.39 18 34.58C18 34.58 18 73.42 18 73.42C18.13 76.61 18.57 78.73 19.54 80.86C21.03 84.13 23.87 86.97 27.14 88.46C29.27 89.43 31.39 89.87 34.58 90C34.58 90 73.42 90 73.42 90C76.61 89.87 78.73 89.43 80.86 88.46C84.13 86.97 86.97 84.13 88.46 80.86C89.43 78.73 89.87 76.61 90 73.42C90 73.42 90 34.58 90 34.58C89.87 31.39 89.43 29.27 88.46 27.14C86.97 23.87 84.13 21.03 80.86 19.54C78.73 18.57 76.61 18.13 73.42 18C73.42 18 34.58 18 34.58 18Z"/>
+-<path id="body" fill="url(#tail)" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="fin-layer" fill="url(#fin)" d="M39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237C40.939 43.623 40.431 44.616 39.305 45.676Z"/><path id="belly-layer" fill="url(#belly)" d="M71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C36.25 49.744 34.973 51.951 34.973 55.33C34.973 60.404 38.211 65.143 42.955 66.973C44.549 67.587 46.222 67.824 47.922 67.824C55.125 67.824 60.394 63.817 66.806 62.094C68.398 61.666 69.588 61.553 71.206 61.347Z"/><path id="bubble-layer" fill="url(#bubble)" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++<path id="body" fill="url(#tail)" d="M53 26 L34 58 L52 58 Z M55 26 L55 58 L74 58 Z M25 64 L40 80 L68 80 L83 64 Z"/><path id="fin-layer" fill="url(#fin)" d="M53 26 L34 58 L52 58 Z"/><path id="belly-layer" fill="url(#belly)" d="M55 26 L55 58 L74 58 Z"/><path id="bubble-layer" fill="url(#bubble)" d="M80 29.5 C83.59 29.5 86.5 32.41 86.5 36 C86.5 39.59 83.59 42.5 80 42.5 C76.41 42.5 73.5 39.59 73.5 36 C73.5 32.41 76.41 29.5 80 29.5 Z"/>
+ </svg>
+diff --git a/app/lib/state/app_info.dart b/app/lib/state/app_info.dart
+index be2cf42..71dde5e 100644
+--- a/app/lib/state/app_info.dart
++++ b/app/lib/state/app_info.dart
+@@ -7,7 +7,7 @@ import '../update/update_config.dart' show updateMirrorOrigin, updateRepo;
+ /// constant kept in sync with `pubspec.yaml` (checked by tooling tests). Release builds can
+ /// override it with `--dart-define=DSH_APP_VERSION=1.2.0+7`.
+ abstract final class AppInfo {
+-  static const version = String.fromEnvironment('DSH_APP_VERSION', defaultValue: '2.3.3+1');
++  static const version = String.fromEnvironment('DSH_APP_VERSION', defaultValue: '0.1.0+1');
+ 
+   /// "1.0.0 (1)" for display.
+   static String get displayVersion {
+@@ -17,15 +17,19 @@ abstract final class AppInfo {
+ 
+   /// The app's name as the phone shows it: launcher, Recents, notifications, system
+   /// settings, the licence page. Matches `android:label` in AndroidManifest.xml.
+-  static const name = 'DSH Go';
++  static const name = '墨舟';
+ 
+   /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
+   /// spoken label.
+-  static const wordmark = 'DSH';
++  static const wordmark = '墨舟';
++
++  /// Mozhou uses its own static launch mark; the upstream whale animation is not part
++  /// of this build. A getter (not a constant) keeps the launch branch analyzable.
++  static bool get playsWhaleLaunch => false;
+ 
+   /// Required wording: the app is built on DSH but is not an official DeepSeek product.
+   /// Shown on the About and licence pages.
+-  static String get disclaimer => appL10n.stateAppDisclaimer;
++  static String get disclaimer => '墨舟 · 基于 DSH Go 的第三方构建，非 DeepSeek 官方应用';
+ 
+   /// The line under the brand mark (welcome page, 关于 dsh-go).
+   static String get slogan => appL10n.appSlogan;
+diff --git a/app/lib/ui/launch/launch_overlay.dart b/app/lib/ui/launch/launch_overlay.dart
+index 6ff3e9e..c4302f7 100644
+--- a/app/lib/ui/launch/launch_overlay.dart
++++ b/app/lib/ui/launch/launch_overlay.dart
+@@ -288,7 +288,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
+     final custom = _c.custom;
+     // The default motion, once the system has handed over: the whale. Before it, with 减少动画, or
+     // under the user's own picture: the system's icon, still.
+-    final whale = !cover && !_c.showsCustom && !reduced;
++    final whale = !cover && !_c.showsCustom && !reduced && AppInfo.playsWhaleLaunch;
+     final scene = whale
+         ? (_whale ??= WhaleScene(
+             dark: snapshot.dark,
+diff --git a/app/lib/ui/shell/brand_glyph.g.dart b/app/lib/ui/shell/brand_glyph.g.dart
+index b586881..4a33adb 100644
+--- a/app/lib/ui/shell/brand_glyph.g.dart
++++ b/app/lib/ui/shell/brand_glyph.g.dart
+@@ -1,8 +1,7 @@
+ // GENERATED by tool/make_brand_mark.py from assets/brand/glyph-light.svg,
+ // glyph-dark.svg and tile.svg. Do not edit; change the masters and run the tool.
+ //
+-// The dsh-go glyph in the launcher's 108 grid: the same placement as the themed
+-// launcher layer (android/app/src/main/res/drawable/ic_launcher_monochrome.xml).
++// The Mozhou paper boat in the launcher's 108 grid.
+ 
+ // dart format off
+ import 'dart:typed_data';
+@@ -11,82 +10,55 @@ import 'dart:ui' show Color, Offset, Path, Rect, Shader, TileMode;
+ 
+ /// Paths, gradients and measurements of the brand glyph (see `brand_mark.dart`).
+ abstract final class BrandGlyph {
+-  /// The glyph's ink box (tail, body and bubble).
+-  static const box = Rect.fromLTRB(26.75, 28.015, 81.257, 80.004);
++  /// The glyph's ink box (hull, sails and sun).
++  static const box = Rect.fromLTRB(25, 26, 86.5, 80);
+ 
+   /// Width / height of [box].
+-  static const aspect = 1.048433;
++  static const aspect = 1.138889;
+ 
+   /// Visual centre: the area centroid of the ink, in the grid.
+-  static const centroid = Offset(53.5714, 57.7307);
++  static const centroid = Offset(51.0096, 62.8798);
+ 
+   /// The tile: the 72-unit visible square of the launcher icon.
+   static const tileBox = Rect.fromLTWH(18, 18, 72, 72);
+ 
+-  /// Tail, fin and body as one shape: the silhouette.
++  /// Hull, sails and sun as one shape: the silhouette.
+   static final Path body = Path()
+-    ..moveTo(41.533, 42.237)
+-    ..cubicTo(44.542, 35.225, 52.318, 30.559, 59.471, 28.765)
+-    ..cubicTo(60.371, 28.538, 62.707, 28.015, 63.555, 28.015)
+-    ..cubicTo(64.422, 28.015, 64.421, 28.514, 64.421, 29.29)
+-    ..cubicTo(64.421, 31.68, 63.303, 34.553, 62.143, 36.621)
+-    ..cubicTo(55.998, 47.579, 48.019, 44.056, 43.838, 46.999)
+-    ..cubicTo(43.15, 47.483, 42.766, 48.054, 42.766, 48.912)
+-    ..cubicTo(42.766, 50.39, 43.965, 52.011, 44.897, 53.082)
+-    ..cubicTo(45.928, 54.267, 47.16, 55.238, 48.469, 56.094)
+-    ..cubicTo(55.176, 60.483, 63.472, 60.609, 71.206, 61.347)
+-    ..cubicTo(74.082, 61.621, 79.534, 62.636, 79.534, 66.422)
+-    ..cubicTo(79.534, 68.215, 78.222, 70.141, 77.075, 71.438)
+-    ..cubicTo(71.344, 77.92, 61.895, 80.004, 53.58, 80.004)
+-    ..cubicTo(44.713, 80.004, 35.314, 77.576, 31.142, 68.924)
+-    ..cubicTo(30.012, 66.582, 29.365, 64.181, 29.365, 61.571)
+-    ..cubicTo(29.365, 55.356, 33.535, 50.83, 37.86, 46.956)
+-    ..cubicTo(38.345, 46.522, 38.831, 46.123, 39.305, 45.676)
+-    ..cubicTo(38.855, 45.728, 38.235, 45.778, 37.786, 45.778)
+-    ..cubicTo(33.274, 45.778, 29.511, 43.364, 27.53, 39.337)
+-    ..cubicTo(27.273, 38.812, 26.75, 37.645, 26.75, 37.084)
+-    ..cubicTo(26.75, 36.858, 26.762, 36.709, 26.938, 36.537)
+-    ..cubicTo(27.598, 35.893, 30.489, 35.739, 31.449, 35.739)
+-    ..cubicTo(34.863, 35.739, 39.247, 36.73, 40.913, 40.064)
+-    ..cubicTo(41.275, 40.789, 41.476, 41.422, 41.533, 42.237)
++    ..moveTo(53, 26)
++    ..lineTo(34, 58)
++    ..lineTo(52, 58)
++    ..close()
++    ..moveTo(55, 26)
++    ..lineTo(55, 58)
++    ..lineTo(74, 58)
++    ..close()
++    ..moveTo(25, 64)
++    ..lineTo(40, 80)
++    ..lineTo(68, 80)
++    ..lineTo(83, 64)
+     ..close();
+ 
+-  /// The fin, behind the tail's stem (drawn over [body] in the colour glyph).
++  /// The left sail, drawn over [body] in the colour glyph.
+   static final Path fin = Path()
+-    ..moveTo(39.305, 45.676)
+-    ..cubicTo(38.855, 45.728, 38.235, 45.778, 37.786, 45.778)
+-    ..cubicTo(33.274, 45.778, 29.511, 43.364, 27.53, 39.337)
+-    ..cubicTo(27.273, 38.812, 26.75, 37.645, 26.75, 37.084)
+-    ..cubicTo(26.75, 36.858, 26.762, 36.709, 26.938, 36.537)
+-    ..cubicTo(27.598, 35.893, 30.489, 35.739, 31.449, 35.739)
+-    ..cubicTo(34.863, 35.739, 39.247, 36.73, 40.913, 40.064)
+-    ..cubicTo(41.275, 40.789, 41.476, 41.422, 41.533, 42.237)
+-    ..cubicTo(40.939, 43.623, 40.431, 44.616, 39.305, 45.676)
++    ..moveTo(53, 26)
++    ..lineTo(34, 58)
++    ..lineTo(52, 58)
+     ..close();
+ 
+-  /// The belly, in front of the stem (drawn over [body] in the colour glyph).
++  /// The right sail, drawn over [body] in the colour glyph.
+   static final Path belly = Path()
+-    ..moveTo(71.206, 61.347)
+-    ..cubicTo(74.082, 61.621, 79.534, 62.636, 79.534, 66.422)
+-    ..cubicTo(79.534, 68.215, 78.222, 70.141, 77.075, 71.438)
+-    ..cubicTo(71.344, 77.92, 61.895, 80.004, 53.58, 80.004)
+-    ..cubicTo(44.713, 80.004, 35.314, 77.576, 31.142, 68.924)
+-    ..cubicTo(30.012, 66.582, 29.365, 64.181, 29.365, 61.571)
+-    ..cubicTo(29.365, 55.356, 33.535, 50.83, 37.86, 46.956)
+-    ..cubicTo(36.25, 49.744, 34.973, 51.951, 34.973, 55.33)
+-    ..cubicTo(34.973, 60.404, 38.211, 65.143, 42.955, 66.973)
+-    ..cubicTo(44.549, 67.587, 46.222, 67.824, 47.922, 67.824)
+-    ..cubicTo(55.125, 67.824, 60.394, 63.817, 66.806, 62.094)
+-    ..cubicTo(68.398, 61.666, 69.588, 61.553, 71.206, 61.347)
++    ..moveTo(55, 26)
++    ..lineTo(55, 58)
++    ..lineTo(74, 58)
+     ..close();
+ 
+-  /// The bubble.
++  /// The cinnabar sun.
+   static final Path bubble = Path()
+-    ..moveTo(72.336, 41.925)
+-    ..cubicTo(77.122, 41.925, 81.257, 45.674, 81.257, 50.54)
+-    ..cubicTo(81.257, 55.583, 76.554, 58.82, 71.902, 58.82)
+-    ..cubicTo(67.179, 58.82, 63.019, 55.302, 63.019, 50.453)
+-    ..cubicTo(63.019, 45.66, 67.675, 41.925, 72.336, 41.925)
++    ..moveTo(80, 29.5)
++    ..cubicTo(83.59, 29.5, 86.5, 32.41, 86.5, 36)
++    ..cubicTo(86.5, 39.59, 83.59, 42.5, 80, 42.5)
++    ..cubicTo(76.41, 42.5, 73.5, 39.59, 73.5, 36)
++    ..cubicTo(73.5, 32.41, 76.41, 29.5, 80, 29.5)
+     ..close();
+ 
+   /// The tile's rounded square (the app icon's outline).
+@@ -110,15 +82,15 @@ abstract final class BrandGlyph {
+     ..cubicTo(73.42, 18, 34.58, 18, 34.58, 18)
+     ..close();
+ 
+-  static final Shader tileFill = ui.Gradient.linear(Offset(7.57, -5.87), Offset(100.43, 113.87), const [Color(0xFF9AB0E8), Color(0xFF405AAD)], const [0, 1]);
++  static final Shader tileFill = ui.Gradient.linear(Offset(7.57, -5.87), Offset(100.43, 113.87), const [Color(0xFF263247), Color(0xFF060A12)], const [0, 1]);
+ 
+   /// Gradients of the colour glyph: for light backgrounds, then for dark ones.
+-  static final Shader tailLight = ui.Gradient.linear(Offset(36.3, 57), Offset(66.5, 40), const [Color(0xFF4261CD), Color(0xFF5E93E1)], const [0, 1]);
+-  static final Shader finLight = ui.Gradient.linear(Offset(40.2, 41.5), Offset(28.1, 39.4), const [Color(0xFF4E68CE), Color(0xFF6692DB)], const [0, 1]);
+-  static final Shader bellyLight = ui.Gradient.radial(Offset(0, 0), 1, const [Color(0xFF839AE6), Color(0xFF7B8DE0), Color(0xFF7075D2)], const [0, 0.6, 1], TileMode.clamp, Float64List.fromList(const [27, 0, 0, 0, 0, 13.5, 0, 0, 0, 0, 1, 0, 52.7, 71, 0, 1]));
+-  static final Shader bubbleLight = ui.Gradient.radial(Offset(74.773, 47.737), 11.858, const [Color(0xFF779EE6), Color(0xFF6F91E0), Color(0xFF7075D2)], const [0, 0.55, 1]);
+-  static final Shader tailDark = ui.Gradient.linear(Offset(36.3, 57), Offset(66.5, 40), const [Color(0xFF8FAFFA), Color(0xFFDDEEFD)], const [0, 1]);
+-  static final Shader finDark = ui.Gradient.linear(Offset(40.2, 41.5), Offset(28.1, 39.4), const [Color(0xFF8EADFB), Color(0xFFCDE2FB)], const [0, 1]);
+-  static final Shader bellyDark = ui.Gradient.radial(Offset(0, 0), 1, const [Color(0xFFBFCCFA), Color(0xFFCCD8FB), Color(0xFFECEAFE)], const [0, 0.6, 1], TileMode.clamp, Float64List.fromList(const [27, 0, 0, 0, 0, 13.5, 0, 0, 0, 0, 1, 0, 52.7, 71, 0, 1]));
+-  static final Shader bubbleDark = ui.Gradient.radial(Offset(74.773, 47.737), 11.858, const [Color(0xFFA6C3FA), Color(0xFFB7CCFA), Color(0xFFECE5FC)], const [0, 0.55, 1]);
++  static final Shader tailLight = ui.Gradient.linear(Offset(25, 26), Offset(82, 80), const [Color(0xFF263856), Color(0xFF142036), Color(0xFF060A12)], const [0, 0.58, 1]);
++  static final Shader finLight = ui.Gradient.linear(Offset(53, 26), Offset(34, 58), const [Color(0xFF314666), Color(0xFF16233A)], const [0, 1]);
++  static final Shader bellyLight = ui.Gradient.linear(Offset(55, 26), Offset(74, 58), const [Color(0xFF1C2D48), Color(0xFF080E18)], const [0, 1]);
++  static final Shader bubbleLight = ui.Gradient.radial(Offset(80, 36), 7, const [Color(0xFFD9523C), Color(0xFFB03828)], const [0, 1]);
++  static final Shader tailDark = ui.Gradient.linear(Offset(25, 26), Offset(82, 80), const [Color(0xFFFFF5DD), Color(0xFFF2E1BC), Color(0xFFD4B77E)], const [0, 0.55, 1]);
++  static final Shader finDark = ui.Gradient.linear(Offset(53, 26), Offset(34, 58), const [Color(0xFFFFF8E9), Color(0xFFE0C89A)], const [0, 1]);
++  static final Shader bellyDark = ui.Gradient.linear(Offset(55, 26), Offset(74, 58), const [Color(0xFFF6E4BE), Color(0xFFC9A66B)], const [0, 1]);
++  static final Shader bubbleDark = ui.Gradient.radial(Offset(80, 36), 7, const [Color(0xFFF06B52), Color(0xFFC63F2E)], const [0, 1]);
+ }
+diff --git a/app/lib/ui/shell/brand_mark.dart b/app/lib/ui/shell/brand_mark.dart
+index 14753b0..bccb12b 100644
+--- a/app/lib/ui/shell/brand_mark.dart
++++ b/app/lib/ui/shell/brand_mark.dart
+@@ -5,16 +5,15 @@ import '../../state/app_info.dart';
+ import '../theme/theme.dart';
+ import 'brand_glyph.g.dart';
+ 
+-/// The dsh-go mark: a fish tail with its bubble.
++/// The Mozhou mark: a paper boat under a cinnabar sun.
+ ///
+ /// Vector paths generated from the brand masters in `assets/brand/`
+ /// (`brand_glyph.g.dart`, by `tool/make_brand_mark.py`), in the launcher icon's
+ /// 108 grid, so the mark and the themed launcher layer
+-/// (`android/app/src/main/res/drawable/ic_launcher_monochrome.xml`) never drift
++/// (`android/app/src/main/res/drawable/mozhou_icon_monochrome.xml`) never drift
+ /// apart.
+ ///
+-/// - By default the colour glyph: soft blue and lilac glass, one tuning for light
+-///   pages and one for dark, picked by the theme.
++/// - By default the colour glyph: ink for light pages, warm ivory for dark ones.
+ /// - [color]: one flat tint (a quiet footer, white on the poster card).
+ /// - [tile]: the launcher tile, the glyph on the icon's gradient rounded square.
+ class BrandMark extends StatelessWidget {
+@@ -34,7 +33,7 @@ class BrandMark extends StatelessWidget {
+   static const aspect = BrandGlyph.aspect;
+ 
+   /// The glyph's visual centre, the area centroid of its ink, as fractions of its
+-  /// width and height from the top left. A little below the box's centre: the body
++  /// width and height from the top left. A little below the box's centre: the hull
+   /// carries the weight.
+   static final visualCentre = Offset(
+     (BrandGlyph.centroid.dx - BrandGlyph.box.left) / BrandGlyph.box.width,
+@@ -98,8 +97,8 @@ class _BrandPainter extends CustomPainter {
+     canvas.restore();
+   }
+ 
+-  /// The colour glyph: the tail's gradient over the whole silhouette, the fin (behind
+-  /// the stem) and the belly (in front of it) over that, then the bubble.
++  /// The colour glyph: the boat's gradient over the whole silhouette, the two sails
++  /// over that, then the sun.
+   static void _glass(Canvas canvas, {required bool dark}) {
+     canvas
+       ..drawPath(BrandGlyph.body, Paint()..shader = dark ? BrandGlyph.tailDark : BrandGlyph.tailLight)
+diff --git a/app/pubspec.yaml b/app/pubspec.yaml
+index 06b735c..c39841f 100644
+--- a/app/pubspec.yaml
++++ b/app/pubspec.yaml
+@@ -1,5 +1,5 @@
+ name: dsh_app
+-description: "DSH — DeepSeek Harness on your phone"
++description: "墨舟 — 基于 DSH Go 的手机 AI 助手"
+ # The following line prevents the package from being accidentally published to
+ # pub.dev using `flutter pub publish`. This is preferred for private packages.
+ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+@@ -20,7 +20,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+ # dsh-go: only the version name is kept here. `+1` is a placeholder: the
+ # versionCode is the build minute, stamped by tooling/build-apk.sh (see
+ # docs/release.md「构建号」). Don't bump it by hand.
+-version: 2.3.3+1
++version: 0.1.0+1
+ 
+ environment:
+   sdk: ^3.13.4
+diff --git a/app/tool/make_brand_mark.py b/app/tool/make_brand_mark.py
+index 1962f4e..4348ac8 100644
+--- a/app/tool/make_brand_mark.py
++++ b/app/tool/make_brand_mark.py
+@@ -6,7 +6,7 @@ Run from app/:
+     python3 tool/make_brand_mark.py
+ 
+ The masters are plain SVG in the launcher's 108 grid: every path is `M x y` followed by
+-absolute `C` segments and `Z`; gradients use userSpaceOnUse (a radial one may carry a
++absolute `L` or `C` segments and `Z`; gradients use userSpaceOnUse (a radial one may carry a
+ `matrix(a 0 0 d e f)` gradientTransform). This script reads
+ 
+     glyph-light.svg   colour glyph for light backgrounds   (paths + gradients)
+@@ -40,8 +40,8 @@ def paths(svg):
+ 
+ 
+ def parse_d(d):
+-    """[(x0, y0), [(c1, c2, p3), ...]] per subpath."""
+-    toks = re.findall(r'[MCZ]|' + NUM, d)
++    """[(x0, y0), [(c1, c2, p3), ...]] per subpath; a line has c1 = c2 = None."""
++    toks = re.findall(r'[MLCZ]|' + NUM, d)
+     subs, i, cur = [], 0, None
+     while i < len(toks):
+         t = toks[i]
+@@ -51,14 +51,20 @@ def parse_d(d):
+             i += 3
+         elif t == 'C':
+             i += 1
+-            while i < len(toks) and toks[i] not in 'MCZ':
++            while i < len(toks) and toks[i] not in 'MLCZ':
+                 v = [float(x) for x in toks[i:i + 6]]
+                 cur[1].append(((v[0], v[1]), (v[2], v[3]), (v[4], v[5])))
+                 i += 6
++        elif t == 'L':
++            i += 1
++            while i < len(toks) and toks[i] not in 'MLCZ':
++                x, y = float(toks[i]), float(toks[i + 1])
++                cur[1].append((None, None, (x, y)))
++                i += 2
+         elif t == 'Z':
+             i += 1
+         else:
+-            raise ValueError(f'unexpected token {t!r}: only M, C and Z are supported')
++            raise ValueError(f'unexpected token {t!r}: only M, L, C and Z are supported')
+     return subs
+ 
+ 
+@@ -93,7 +99,12 @@ def flatten(subs, n=256):
+     for start, segs in subs:
+         pts, cur = [], start
+         for c1, c2, p3 in segs:
+-            pts += [bez(cur, c1, c2, p3, k / n) for k in range(n)]
++            if c1 is None:
++                if not pts:
++                    pts.append(cur)
++                pts.append(p3)
++            else:
++                pts += [bez(cur, c1, c2, p3, k / n) for k in range(n)]
+             cur = p3
+         polys.append(pts)
+     return polys
+@@ -119,8 +130,12 @@ def dart_path(subs):
+     lines = ['Path()']
+     for (x, y), segs in subs:
+         lines.append(f'    ..moveTo({f(x)}, {f(y)})')
+-        for (a, b), (c, d), (e, g) in segs:
+-            lines.append(f'    ..cubicTo({f(a)}, {f(b)}, {f(c)}, {f(d)}, {f(e)}, {f(g)})')
++        for c1, c2, p3 in segs:
++            if c1 is None:
++                lines.append(f'    ..lineTo({f(p3[0])}, {f(p3[1])})')
++            else:
++                lines.append(
++                    f'    ..cubicTo({f(c1[0])}, {f(c1[1])}, {f(c2[0])}, {f(c2[1])}, {f(p3[0])}, {f(p3[1])})')
+         lines.append('    ..close()')
+     return '\n'.join(lines)
+ 
+@@ -156,7 +171,7 @@ def main():
+         if key not in p:
+             sys.exit(f'glyph-light.svg: path id="{key}" missing')
+ 
+-    # ink box and visual centre: tail/body and bubble (the fin and belly lie inside the body)
++    # ink box and visual centre: boat body and sun (the fin and belly lie inside the body)
+     ink = flatten(p['body']) + flatten(p['bubble-layer'])
+     xs = [x for poly in ink for x, _ in poly]
+     ys = [y for poly in ink for _, y in poly]
+@@ -173,8 +188,7 @@ def main():
+     out = f'''// GENERATED by tool/make_brand_mark.py from assets/brand/glyph-light.svg,
+ // glyph-dark.svg and tile.svg. Do not edit; change the masters and run the tool.
+ //
+-// The dsh-go glyph in the launcher's 108 grid: the same placement as the themed
+-// launcher layer (android/app/src/main/res/drawable/ic_launcher_monochrome.xml).
++// The Mozhou paper boat in the launcher's 108 grid.
+ 
+ // dart format off
+ import 'dart:typed_data';
+@@ -183,7 +197,7 @@ import 'dart:ui' show Color, Offset, Path, Rect, Shader, TileMode;
+ 
+ /// Paths, gradients and measurements of the brand glyph (see `brand_mark.dart`).
+ abstract final class BrandGlyph {{
+-  /// The glyph's ink box (tail, body and bubble).
++  /// The glyph's ink box (hull, sails and sun).
+   static const box = Rect.fromLTRB({f(box[0])}, {f(box[1])}, {f(box[2])}, {f(box[3])});
+ 
+   /// Width / height of [box].
+@@ -195,16 +209,16 @@ abstract final class BrandGlyph {{
+   /// The tile: the 72-unit visible square of the launcher icon.
+   static const tileBox = Rect.fromLTWH(18, 18, 72, 72);
+ 
+-  /// Tail, fin and body as one shape: the silhouette.
++  /// Hull, sails and sun as one shape: the silhouette.
+   static final Path body = {dart_path(p['body'])};
+ 
+-  /// The fin, behind the tail's stem (drawn over [body] in the colour glyph).
++  /// The left sail, drawn over [body] in the colour glyph.
+   static final Path fin = {dart_path(p['fin-layer'])};
+ 
+-  /// The belly, in front of the stem (drawn over [body] in the colour glyph).
++  /// The right sail, drawn over [body] in the colour glyph.
+   static final Path belly = {dart_path(p['belly-layer'])};
+ 
+-  /// The bubble.
++  /// The cinnabar sun.
+   static final Path bubble = {dart_path(p['bubble-layer'])};
+ 
+   /// The tile's rounded square (the app icon's outline).
+diff --git a/runtime/build-runtime.sh b/runtime/build-runtime.sh
+index 1f26489..09c0e55 100755
+--- a/runtime/build-runtime.sh
++++ b/runtime/build-runtime.sh
+@@ -61,12 +61,12 @@ XZ_THREADS="${XZ_THREADS:-4}"       # xz 5.8.1 -6, 136704-byte sample: -T1=408 B
+ PRUNE_DEV_METADATA="${PRUNE_DEV_METADATA:-1}"   # drop *.map / *.d.ts from node_modules
+ SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1767225600}"  # 2026-01-01T00:00:00Z, fixed tar mtimes
+ 
+-UBUNTU_MIRROR="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release"
+-NODE_MIRROR="https://npmmirror.com/mirrors/node"
+-NPM_REGISTRY="https://registry.npmmirror.com"
++UBUNTU_MIRROR="https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release"
++NODE_MIRROR="https://nodejs.org/dist"
++NPM_REGISTRY="https://registry.npmjs.org"
+ TERMUX_REPO="https://packages.termux.dev/apt/termux-main"
+-UBUNTU_ARCHIVE_AMD64="https://mirrors.tuna.tsinghua.edu.cn/ubuntu"        # InRelease verified with gpgv
+-UBUNTU_ARCHIVE_ARM64="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports"
++UBUNTU_ARCHIVE_AMD64="https://archive.ubuntu.com/ubuntu"        # InRelease verified with gpgv
++UBUNTU_ARCHIVE_ARM64="https://ports.ubuntu.com/ubuntu-ports"
+ UBUNTU_DEB_FALLBACK="https://launchpad.net/ubuntu/+archive/primary/+files"
+ PBS_OFFICIAL="https://github.com/astral-sh/python-build-standalone/releases/download"
+ PBS_MIRROR="https://registry.npmmirror.com/-/binary/python-build-standalone"
