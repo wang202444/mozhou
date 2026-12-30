@@ -104,6 +104,33 @@ jobs:
           printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$flutter_root" > android/local.properties
           flutter pub get --enforce-lockfile
 
+      - name: Configure fixed release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MOZHOU_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MOZHOU_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${STORE_PASSWORD:-}" ]; then
+            if [ "$GITHUB_REPOSITORY" = "wang202444/mozhou" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+              echo "::error::Mozhou signing secrets are missing for a branch build."
+              exit 1
+            fi
+            echo "::warning::Signing secrets are unavailable; this pull request build will use the debug key."
+            exit 0
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/mozhou-release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          cat > upstream/app/android/key.properties <<EOF
+          storeFile=$keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=mozhou
+          keyPassword=$STORE_PASSWORD
+          EOF
+          chmod 600 "$keystore" upstream/app/android/key.properties
+          echo "SIGNING_ENABLED=1" >> "$GITHUB_ENV"
+          echo "Release signing configured from repository secrets."
+
       - name: Cache runtime downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -147,12 +174,18 @@ jobs:
           grep -q "^package: name='io.github.wang202444.mozhou'" dist/badging.txt
           grep -q "versionName='${APP_VERSION}'" dist/badging.txt
 
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$out" > dist/signing.txt
+          if [ "${SIGNING_ENABLED:-0}" = "1" ]; then
+            grep -q 'CN=Mozhou' dist/signing.txt
+          fi
+
           {
             echo "### 墨舟 ${APP_VERSION} arm64"
             echo
             echo "- 包名：\`io.github.wang202444.mozhou\`"
             echo "- APK：\`Mozhou-${APP_VERSION}-arm64.apk\`"
             echo "- SHA-256：\`$(cut -d' ' -f1 dist/SHA256SUMS)\`"
+            echo "- 签名：\`$(grep -m1 'Signer #1 certificate DN' dist/signing.txt | sed 's/^.*: //')\`"
             echo "- 上游提交：\`${UPSTREAM_COMMIT}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 

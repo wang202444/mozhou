@@ -16,7 +16,13 @@
 - 把 APK 传到 Android 手机，允许「安装未知应用」后安装。
 - 墨舟使用独立包名 `io.github.wang202444.mozhou`，可以与 DSH Go 同时安装。
 
-首次发布使用 Android debug 签名，可直接安装，但签名不用于应用商店分发。后续会改用固定发布密钥；届时可能需要卸载旧版再安装一次。
+发布 APK 使用固定的 Mozhou 自签名发布密钥，后续版本可以直接覆盖安装。证书主题为 `CN=Mozhou, OU=Community Build, O=Mozhou Project, C=CN`，SHA-256 指纹为：
+
+```text
+04:91:02:45:73:69:2F:8A:F2:35:E9:F4:A2:28:C2:28:31:BE:F6:68:54:5C:4B:45:70:8E:DF:3F:79:6B:A3:24
+```
+
+签名密钥不提交到仓库，构建时由本仓库的 GitHub Actions Secrets 提供。自签名 APK 不用于应用商店分发，安装时需要允许未知来源。
 
 ## v0.1.0 做了什么
 
