@@ -1,0 +1,165 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_VERSION: 0.1.0
+  UPSTREAM_REPO: https://github.com/ccch1mneyyy/dsh-Go.git
+  UPSTREAM_COMMIT: 8d197d8a9f0f77bdcaf953cc5c05e514425a1032
+  FLUTTER_VERSION: 3.47.7
+  NDK_VERSION: 28.2.13676358
+  DSH_MAVEN_MIRRORS: "0"
+  GRADLE_OPTS: >-
+    -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m
+    -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    name: Build Mozhou arm64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out Mozhou
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch upstream and apply Mozhou patch
+        run: |
+          set -euo pipefail
+          mkdir -p upstream
+          git -C upstream init -q
+          git -C upstream remote add origin "$UPSTREAM_REPO"
+          git -C upstream config core.sparseCheckout true
+          git -C upstream sparse-checkout init --cone
+          git -C upstream sparse-checkout set app packages runtime tooling
+          git -C upstream fetch -q --depth=1 --filter=blob:none origin "$UPSTREAM_COMMIT"
+          git -C upstream -c advice.detachedHead=false checkout -q FETCH_HEAD
+          git -C upstream apply --check --binary "$GITHUB_WORKSPACE/patches/mozhou.patch"
+          git -C upstream apply --binary "$GITHUB_WORKSPACE/patches/mozhou.patch"
+          grep -q 'applicationId = "io.github.wang202444.mozhou"' upstream/app/android/app/build.gradle.kts
+          grep -q "^version: $APP_VERSION+1$" upstream/app/pubspec.yaml
+          echo "Upstream commit: $(git -C upstream rev-parse HEAD)"
+          git -C upstream status --short | head -30
+
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?ANDROID_HOME is not set}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;$NDK_VERSION" \
+            "cmake;3.22.1"
+          test -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache pub packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: pub-cache-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('upstream/app/pubspec.lock', 'upstream/packages/*/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}-
+
+      - name: Get Flutter dependencies
+        working-directory: upstream/app
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter_root="${FLUTTER_ROOT:-$(cd "$(dirname "$(command -v flutter)")/.." && pwd)}"
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$flutter_root" > android/local.properties
+          flutter pub get --enforce-lockfile
+
+      - name: Cache runtime downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: upstream/runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('upstream/runtime/build-runtime.sh', 'upstream/runtime/locks/**') }}
+          restore-keys: |
+            runtime-downloads-v1-
+
+      - name: Build arm64 runtime
+        working-directory: upstream
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Build Mozhou APK
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          tooling/build-apk.sh \
+            --release \
+            --no-companion \
+            --no-star \
+            --build-name "$APP_VERSION" \
+            -- \
+            --dart-define=DSH_UPDATE_CHANNEL=run \
+            --dart-define=DSH_UPDATE_MIRROR= \
+            --dart-define=DSH_UPDATE_FEED= \
+            --dart-define=DSH_UPDATE_MIRRORS=
+
+      - name: Collect, verify, and checksum APK
+        run: |
+          set -euo pipefail
+          apk="upstream/app/build/app/outputs/flutter-apk/app-arm64-release.apk"
+          test -f "$apk"
+          mkdir -p dist
+          out="dist/Mozhou-${APP_VERSION}-arm64.apk"
+          cp "$apk" "$out"
+          (cd dist && sha256sum "Mozhou-${APP_VERSION}-arm64.apk" > SHA256SUMS)
+
+          aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          "$aapt2" dump badging "$out" > dist/badging.txt
+          grep -m1 '^package:' dist/badging.txt
+          grep -q "^package: name='io.github.wang202444.mozhou'" dist/badging.txt
+          grep -q "versionName='${APP_VERSION}'" dist/badging.txt
+
+          {
+            echo "### 墨舟 ${APP_VERSION} arm64"
+            echo
+            echo "- 包名：\`io.github.wang202444.mozhou\`"
+            echo "- APK：\`Mozhou-${APP_VERSION}-arm64.apk\`"
+            echo "- SHA-256：\`$(cut -d' ' -f1 dist/SHA256SUMS)\`"
+            echo "- 上游提交：\`${UPSTREAM_COMMIT}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Mozhou-${{ env.APP_VERSION }}-arm64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
