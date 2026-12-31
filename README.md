@@ -2,27 +2,25 @@
 
 ![Build APK](https://github.com/wang202444/mozhou/actions/workflows/build-apk.yml/badge.svg)
 
-墨舟是一款面向 Android 手机的第三方 AI 助手构建：以公开的 [DSH Go](https://github.com/ccch1mneyyy/dsh-Go) 为底座，换用独立的包名、图标和应用名，并通过 GitHub Actions 公开构建 APK。
+墨舟是一款面向 Android 手机的第三方 AI 助手构建：以公开的 [DSH Go](https://github.com/ccch1mneyyy/dsh-Go) 为底座，换用独立的包名、图标和应用名，并通过公开的 GitHub Actions 工作流构建 APK。
 
 **当前版本：0.1.0（arm64-v8a，Android 8.0+）**
 
 > 墨舟不是 DeepSeek 官方应用，也与 DSH Go 原作者没有隶属或背书关系。
 
-## 下载与安装
+## 获取与安装
 
-- 正式 APK 见本仓库的 [Releases](https://github.com/wang202444/mozhou/releases) 页面。
-- 每次构建的临时产物见 [Actions](https://github.com/wang202444/mozhou/actions/workflows/build-apk.yml) 中最新一次成功运行，登录 GitHub 后可下载 `Mozhou-0.1.0-arm64` artifact。
-- 下载后校验同目录的 `SHA256SUMS`。
-- 把 APK 传到 Android 手机，允许「安装未知应用」后安装。
+- 当前阶段，墨舟 APK **仅供作者本人下载和使用**，尚未公开发布；本仓库不提供公开的 APK 下载或公开 Release。
+- 拿到 APK 后，请在 Android 手机上允许「安装未知应用」再安装。
 - 墨舟使用独立包名 `io.github.wang202444.mozhou`，可以与 DSH Go 同时安装。
 
-发布 APK 使用固定的 Mozhou 自签名发布密钥，后续版本可以直接覆盖安装。证书主题为 `CN=Mozhou, OU=Community Build, O=Mozhou Project, C=CN`，SHA-256 指纹为：
+墨舟 APK 使用固定的 Mozhou 自签名发布密钥，后续版本可以直接覆盖安装。证书主题为 `CN=Mozhou, OU=Community Build, O=Mozhou Project, C=CN`，SHA-256 指纹为：
 
 ```text
 04:91:02:45:73:69:2F:8A:F2:35:E9:F4:A2:28:C2:28:31:BE:F6:68:54:5C:4B:45:70:8E:DF:3F:79:6B:A3:24
 ```
 
-签名密钥不提交到仓库，构建时由本仓库的 GitHub Actions Secrets 提供。自签名 APK 不用于应用商店分发，安装时需要允许未知来源。
+签名密钥不提交到仓库，构建时由本仓库的 GitHub Actions Secrets 提供。APK 不用于应用商店分发，安装时需要允许未知来源。
 
 ## v0.1.0 做了什么
 

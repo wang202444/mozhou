@@ -195,4 +195,4 @@ jobs:
           name: Mozhou-${{ env.APP_VERSION }}-arm64
           path: dist/*
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
